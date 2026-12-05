@@ -51,13 +51,12 @@ input[type='url']:focus { border-color: var(--green); box-shadow: 0 0 0 3px #355
 .button-dark span { margin-left: 9px; color: var(--orange); font-size: 1.1rem; }
 .weekly-plan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .day-card { min-height: 156px; padding: 19px 21px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.joker-card { display: flex; align-items: center; justify-content: center; background: #f0f1e9; }
-.joker-card .day-label { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 1.25rem; letter-spacing: 0; text-transform: none; }
+.joker-card { background: var(--green); border-color: var(--green); color: #fffefa; }
+.joker-card .day-label { color: #fffefa; }
+.joker-card .recipe-meta, .joker-card .recipe-notes { color: #e3ebe4; }
 .day-label { margin-bottom: 10px; color: var(--green); font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .recipe-title { margin: 0 0 6px; font-family: 'Playfair Display', Georgia, serif; font-size: 1.25rem; font-weight: 600; }
 .recipe-meta, .recipe-notes { margin: 0 0 8px; color: var(--muted); font-size: .79rem; line-height: 1.5; }
-footer { margin-top: 35px; color: #85877c; text-align: center; font-size: .75rem; }
-
 @media (max-width: 650px) {
   .page-shell { width: min(100% - 28px, 1040px); padding-top: 42px; }
   .panel { padding: 22px 18px; }

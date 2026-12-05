@@ -44,12 +44,12 @@ function detectDelimiter(text) {
 }
 
 function parseCsv(text) {
-  const delimiter = detectDelimiter(text.replace(/^\uFEFF/, ''));
+  const input = text.replace(/^\uFEFF/, '');
+  const delimiter = detectDelimiter(input);
   const rows = [];
   let row = [];
   let cell = '';
   let quoted = false;
-  const input = text.replace(/^\uFEFF/, '');
   for (let i = 0; i < input.length; i += 1) {
     const char = input[i];
     if (char === '"') {
@@ -90,13 +90,13 @@ function parseRecipes(csv) {
     const rawLabels = firstValue(record, ['labels', 'label', 'tags', 'tag']);
     const labels = [...new Set(rawLabels.split(/[;,|]/).map((label) => label.trim()).filter(Boolean))];
     const timeRaw = firstValue(record, ['time', 'minutes', 'preptime', 'zeit']);
-    const timeNumber = Number.parseInt(timeRaw, 10);
+    const time = timeRaw || '';
     return {
       title,
       labels,
       type: firstValue(record, ['type', 'mealtype', 'category']),
       difficulty: firstValue(record, ['difficulty', 'effort', 'schwierigkeit']),
-      time: Number.isFinite(timeNumber) && timeNumber > 0 ? timeNumber : null,
+      time,
       notes: firstValue(record, ['notes', 'note', 'description'])
     };
   }).filter(Boolean);
@@ -159,7 +159,7 @@ function addText(parent, tag, className, text) {
 
 function renderRecipeCard(recipe, heading) {
   const card = document.createElement('article');
-  card.className = 'day-card';
+  card.className = `day-card${heading === 'Joker' ? ' joker-card' : ''}`;
   addText(card, 'p', 'day-label', heading);
   addText(card, 'h3', 'recipe-title', recipe.title);
   const time = recipe.time ? `${recipe.time} Min.` : 'keine Angabe';
