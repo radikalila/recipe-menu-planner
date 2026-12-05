@@ -1,4 +1,4 @@
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const SAMPLE_CSV = `title,labels,type,difficulty,time,notes
 Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy
 Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing
@@ -21,7 +21,6 @@ const sheetUrlInput = document.getElementById('sheetUrl');
 const statusBox = document.getElementById('statusBox');
 const recipeSummary = document.getElementById('recipeSummary');
 const weeklyPlan = document.getElementById('weeklyPlan');
-const balanceSummary = document.getElementById('balanceSummary');
 const loadSheetBtn = document.getElementById('loadSheetBtn');
 const generatePlanBtn = document.getElementById('generatePlanBtn');
 let recipes = [];
@@ -80,7 +79,7 @@ function firstValue(record, names) {
 
 function parseRecipes(csv) {
   const rows = parseCsv(csv);
-  if (rows.length < 2) throw new Error('The sheet has no recipe rows. Add a header row and at least one recipe.');
+  if (rows.length < 2) throw new Error('Das Tabellenblatt enthält keine Rezepte. Füge eine Kopfzeile und mindestens ein Rezept hinzu.');
   const headers = rows[0].map(normalizeHeader);
   const recipesFromRows = rows.slice(1).map((cells) => {
     const record = {};
@@ -100,7 +99,7 @@ function parseRecipes(csv) {
       notes: firstValue(record, ['notes', 'note', 'description'])
     };
   }).filter(Boolean);
-  if (!recipesFromRows.length) throw new Error('I couldn’t find recipe names. Add a title, name, recipe, or menu column.');
+  if (!recipesFromRows.length) throw new Error('Ich konnte keine Rezeptnamen finden. Verwende eine Spalte mit dem Namen title, name, recipe oder menu.');
   return recipesFromRows;
 }
 
@@ -111,14 +110,12 @@ function setStatus(message, kind = '') {
 
 function clearPlan() {
   weeklyPlan.replaceChildren();
-  balanceSummary.replaceChildren();
-  balanceSummary.hidden = true;
 }
 
 function showRecipes(nextRecipes, sourceMessage) {
   recipes = nextRecipes;
   generatePlanBtn.disabled = recipes.length < 7;
-  recipeSummary.textContent = `${recipes.length} recipe${recipes.length === 1 ? '' : 's'} ready. ${recipes.length < 7 ? 'Add at least 7 to make a full week.' : 'Make a week for a varied label mix.'}`;
+  recipeSummary.textContent = `${recipes.length} Rezepte bereit. ${recipes.length < 7 ? 'Für eine ganze Woche brauchst du mindestens 7.' : 'Erstelle eine Woche mit einer abwechslungsreichen Mischung.'}`;
   clearPlan();
   setStatus(sourceMessage, 'success');
   if (recipes.length >= 7) generateWeeklyPlan();
@@ -129,13 +126,12 @@ function canonicalLabel(label) {
 }
 
 function makeBalancedWeek(source) {
-  const remaining = source.map((recipe, index) => ({ recipe, index, tie: Math.random() }));
+  const remaining = source.map((recipe, index) => ({ recipe, index }));
   const counts = new Map();
   const selected = [];
   while (selected.length < 7 && remaining.length) {
     const scored = remaining.map((candidate) => {
       const keys = candidate.recipe.labels.map(canonicalLabel).filter(Boolean);
-      // Prefer labels seen less often so the selected week spreads its tags around.
       const score = keys.length ? keys.reduce((sum, key) => sum + (counts.get(key) || 0), 0) / keys.length : 100;
       return { ...candidate, score };
     });
@@ -149,7 +145,7 @@ function makeBalancedWeek(source) {
     });
     remaining.splice(remaining.findIndex((item) => item.index === chosen.index), 1);
   }
-  return { selected, counts };
+  return selected;
 }
 
 function addText(parent, tag, className, text) {
@@ -167,81 +163,57 @@ function renderPlan(plan) {
     card.className = 'day-card';
     addText(card, 'p', 'day-label', `0${index + 1} / ${DAYS[index]}`);
     addText(card, 'h3', 'recipe-title', recipe.title);
-    const details = [recipe.type, recipe.time ? `${recipe.time} min` : '', recipe.difficulty].filter(Boolean).join(' · ');
+    const details = [recipe.type, recipe.time ? `${recipe.time} Min.` : '', recipe.difficulty].filter(Boolean).join(' · ');
     if (details) addText(card, 'p', 'recipe-meta', details);
     if (recipe.notes) addText(card, 'p', 'recipe-notes', recipe.notes);
-    if (recipe.labels.length) {
-      const tags = document.createElement('div');
-      tags.className = 'tag-list';
-      recipe.labels.forEach((label) => addText(tags, 'span', 'tag', label));
-      card.append(tags);
-    }
+    // Labels are used only for balancing and are intentionally not shown on recipe cards.
     weeklyPlan.append(card);
   });
 }
 
-function renderBalance(counts) {
-  balanceSummary.replaceChildren();
-  const heading = document.createElement('h3');
-  heading.textContent = 'Label mix this week';
-  balanceSummary.append(heading);
-  const list = document.createElement('div');
-  list.className = 'balance-tags';
-  [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([key, count]) => {
-    const item = document.createElement('span');
-    item.className = 'balance-tag';
-    item.textContent = `${key} · ${count}`;
-    list.append(item);
-  });
-  balanceSummary.append(list);
-  balanceSummary.hidden = counts.size === 0;
-}
-
 function generateWeeklyPlan() {
   if (recipes.length < 7) {
-    setStatus('Load at least seven recipes to make a full week.', 'error');
+    setStatus('Lade mindestens sieben Rezepte, um eine ganze Woche zu erstellen.', 'error');
     return;
   }
-  const { selected, counts } = makeBalancedWeek(recipes);
-  renderPlan(selected);
-  renderBalance(counts);
-  recipeSummary.textContent = `Seven different recipes selected from your ${recipes.length} recipes. Generate again for another mix.`;
+  renderPlan(makeBalancedWeek(recipes));
+  recipeSummary.textContent = `Sieben verschiedene Rezepte aus ${recipes.length} Rezepten. Erstelle erneut für eine andere Mischung.`;
 }
 
 async function loadSheet(event) {
   event?.preventDefault();
   const url = sheetUrlInput.value.trim();
   if (!url) {
-    setStatus('Paste the published CSV link from Google Sheets first.', 'error');
+    setStatus('Füge zuerst den veröffentlichten CSV-Link aus Google Sheets ein.', 'error');
     sheetUrlInput.focus();
     return;
   }
   let parsedUrl;
   try { parsedUrl = new URL(url); } catch {
-    setStatus('That doesn’t look like a valid URL. Copy the published CSV link from Google Sheets.', 'error');
+    setStatus('Der Link scheint ungültig zu sein. Füge den veröffentlichten CSV-Link ein.', 'error');
     return;
   }
   if (!['https:', 'http:'].includes(parsedUrl.protocol)) {
-    setStatus('Please use an http or https Google Sheets CSV link.', 'error');
+    setStatus('Bitte verwende einen Google-Sheets-Link mit http oder https.', 'error');
     return;
   }
   loadSheetBtn.disabled = true;
-  setStatus('Connecting to your Google Sheet…');
+  setStatus('Google Sheet wird geladen …');
   try {
     const response = await fetch(parsedUrl.href, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Google returned ${response.status}. Check that the sheet is published to the web.`);
+    if (!response.ok) throw new Error(`Google hat den Status ${response.status} zurückgegeben. Prüfe, ob das Sheet veröffentlicht wurde.`);
     const text = await response.text();
     if (/^\s*<!doctype html|^\s*<html/i.test(text)) {
-      throw new Error('Google returned a web page instead of CSV. In Publish to web, choose the recipe tab and CSV, then copy that published link.');
+      throw new Error('Google hat eine Webseite statt CSV zurückgegeben. Veröffentliche den Rezept-Tab als CSV und kopiere den veröffentlichten Link.');
     }
     const loaded = parseRecipes(text);
     try { localStorage.setItem('recipePlannerSheetUrl', parsedUrl.href); } catch { /* Storage is optional. */ }
-    showRecipes(loaded, `Loaded ${loaded.length} recipes from your Google Sheet.`);
+    showRecipes(loaded, `${loaded.length} Rezepte aus deinem Google Sheet geladen.`);
   } catch (error) {
     const isNetworkError = error instanceof TypeError;
     setStatus(isNetworkError
-      ? 'Could not reach that CSV from the browser. Confirm it is published publicly as CSV, then try the published link (not the edit/share link).'
-      : (error.message || 'Could not load the sheet. Please check the published CSV link.'), 'error');
+      ? 'Der CSV-Link ist nicht erreichbar. Prüfe, ob das Sheet öffentlich als CSV veröffentlicht ist und verwende den veröffentlichten Link, nicht den Bearbeitungslink.'
+      : (error.message || 'Das Sheet konnte nicht geladen werden. Prüfe den veröffentlichten CSV-Link.'), 'error');
   } finally {
     loadSheetBtn.disabled = false;
   }
@@ -249,13 +221,9 @@ async function loadSheet(event) {
 
 sheetForm.addEventListener('submit', loadSheet);
 generatePlanBtn.addEventListener('click', generateWeeklyPlan);
-document.getElementById('sampleBtn').addEventListener('click', () => {
-  sheetUrlInput.value = '';
-  showRecipes(parseRecipes(SAMPLE_CSV), 'Sample recipes loaded. Add your own published CSV link whenever you’re ready.');
-});
 
 try {
   const savedUrl = localStorage.getItem('recipePlannerSheetUrl');
   if (savedUrl) sheetUrlInput.value = savedUrl;
 } catch { /* Storage is optional. */ }
-showRecipes(parseRecipes(SAMPLE_CSV), 'Sample recipes loaded. Paste a published CSV link to use your own sheet.');
+showRecipes(parseRecipes(SAMPLE_CSV), 'Beispierezepte geladen. Füge deinen Google-Sheets-Link ein, um dein eigenes Sheet zu verwenden.');
