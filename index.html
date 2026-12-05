@@ -1,86 +1,58 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f5f0" />
     <title>Weekly Menu Planner</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <div class="container">
+    <main class="page-shell">
       <header class="hero">
-        <p class="eyebrow">Recipe planner</p>
-        <h1>Weekly menu generator</h1>
-        <p class="intro">
-          Load a public Google Sheet or use the included sample data, then build a
-          weekly menu based on the labels you care about.
-        </p>
+        <p class="eyebrow">A little inspiration for the week</p>
+        <h1>Weekly menu planner</h1>
+        <p class="intro">Bring in recipes from your shared Google Sheet and get seven ideas with a varied mix of your labels.</p>
       </header>
 
-      <main class="layout">
-        <section class="panel controls">
-          <h2>1. Load your recipes</h2>
-
-          <label for="sheetUrl">Google Sheet CSV URL</label>
-          <input
-            id="sheetUrl"
-            type="text"
-            placeholder="https://script.google.com/macros/s/.../exec"
-            value="https://script.google.com/macros/s/AKfycbxbZuMvumq0KYQzqpwjYjZWTIbNT6V0xgIGqBJCK8t5we5qxCupDomt3gBp4vekcvVpsw/exec"
-          />
-
-          <button id="loadSheetBtn" class="primary-btn">Load recipes</button>
-
-          <div class="status-box" id="statusBox">Ready to load recipes.</div>
-
-          <h2>2. Set your preferences</h2>
-
-          <div class="field-group">
-            <label for="mealType">Meal type</label>
-            <select id="mealType">
-              <option value="Any">Any</option>
-              <option value="Breakfast">Breakfast</option>
-              <option value="Lunch">Lunch</option>
-              <option value="Dinner">Dinner</option>
-            </select>
+      <section class="panel source-panel" aria-labelledby="source-heading">
+        <div class="section-heading">
+          <span class="step">01</span>
+          <div>
+            <h2 id="source-heading">Your recipe list</h2>
+            <p>Use a public CSV link from Google Sheets. Changes to the sheet are available the next time you load it.</p>
           </div>
-
-          <div class="field-group">
-            <label for="maxMinutes">Max prep time (minutes)</label>
-            <input id="maxMinutes" type="number" min="5" max="180" value="45" />
+        </div>
+        <form id="sheetForm" class="sheet-form">
+          <label for="sheetUrl">Published Google Sheets CSV URL</label>
+          <div class="input-row">
+            <input id="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" autocomplete="url" />
+            <button class="button button-primary" type="submit" id="loadSheetBtn">Load sheet</button>
           </div>
+        </form>
+        <div class="form-footer">
+          <p class="help-text">In Google Sheets, choose <strong>File → Share → Publish to web</strong>, select the recipe tab and CSV, then paste the published link here.</p>
+          <button class="text-button" type="button" id="sampleBtn">Try sample recipes</button>
+        </div>
+        <p class="status" id="statusBox" role="status" aria-live="polite">Loading sample recipes…</p>
+      </section>
 
-          <div class="field-group">
-            <label for="slots">Meals planned</label>
-            <select id="slots">
-              <option value="3">3 meals</option>
-              <option value="5">5 meals</option>
-              <option value="7" selected>7 meals</option>
-              <option value="10">10 meals</option>
-            </select>
+      <section class="planner" aria-labelledby="plan-heading">
+        <div class="plan-heading">
+          <div class="section-heading">
+            <span class="step">02</span>
+            <div>
+              <h2 id="plan-heading">Next week, sorted</h2>
+              <p id="recipeSummary">Your seven suggestions will appear here.</p>
+            </div>
           </div>
-
-          <div class="field-group">
-            <h3>Must include labels</h3>
-            <div id="mustHaveLabels" class="label-grid"></div>
-          </div>
-
-          <div class="field-group">
-            <h3>Avoid labels</h3>
-            <div id="avoidLabels" class="label-grid"></div>
-          </div>
-
-          <button id="generatePlanBtn" class="secondary-btn">Generate weekly plan</button>
-        </section>
-
-        <section class="panel output-panel">
-          <h2>3. Weekly menu</h2>
-          <div id="recipeSummary">No recipes loaded yet.</div>
-          <div id="weeklyPlan" class="weekly-plan"></div>
-        </section>
-      </main>
-    </div>
-
-    <script src="script.js"></script>
+          <button class="button button-dark" type="button" id="generatePlanBtn" disabled>Make my week <span aria-hidden="true">↗</span></button>
+        </div>
+        <div id="weeklyPlan" class="weekly-plan" aria-live="polite"></div>
+        <div id="balanceSummary" class="balance-summary" hidden></div>
+      </section>
+      <footer>Recipes stay in your sheet; this planner only reads them to make suggestions.</footer>
+    </main>
+    <script src="script.js" defer></script>
   </body>
 </html>

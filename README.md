@@ -1,99 +1,40 @@
 # Weekly Menu Planner
 
-A simple website that loads recipe ideas from a public Google Sheet and helps generate a weekly menu based on labels such as warm, cold, fast, vegetarian, and difficult.
+A small browser-based recipe planner. It loads a public CSV export from Google Sheets and suggests seven different recipes with a varied mix of their assigned labels. It uses plain HTML, CSS, and JavaScript—no account, backend, or API key is needed.
 
-This version is intentionally beginner-friendly. It uses plain HTML, CSS, and JavaScript, so you do not need a framework or backend just to get started.
+## Run it
 
-## What this app does
+You can try the included sample recipes immediately. To run locally, serve this folder over HTTP rather than opening the HTML file directly:
 
-- Reads a public CSV file from a Google Sheet
-- Filters recipes by labels and time limits
-- Lets the user choose what they want to avoid or include
-- Generates a weekly menu with a simple schedule
+```bash
+python -m http.server 8000
+```
 
-## How to use it
+Then visit <http://localhost:8000>.
 
-1. Open the project folder in a browser, or run a local web server:
+## Connect an editable Google Sheet
 
-   ```bash
-   cd recipe-menu-planner
-   python -m http.server 8000
-   ```
+1. Keep a header row and one recipe per row. The recipe tab should include a recipe-name column and a labels column, for example:
 
-2. Open this URL in the browser:
-
-   ```text
-   http://localhost:8000
-   ```
-
-3. Paste your public Google Sheet CSV link in the input box.
-
-4. Choose your filters and click "Generate weekly plan".
-
-## Google Sheet setup
-
-For the easiest setup, use a public CSV export.
-
-### Recommended steps
-
-1. In Google Sheets, create a sheet with columns like this:
-
-   ```text
+   ```csv
    title,labels,type,difficulty,time,notes
-   Tomato Soup,"warm, vegetarian, lunch",Lunch,Easy,20,Comfort food
-   Fruit Salad,"cold, fast, breakfast",Breakfast,Easy,10,Quick and fresh
-   Chicken Stir Fry,"warm, fast, high-protein",Dinner,Medium,25,Good for busy nights
+   Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy
+   Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing
    ```
 
-2. Publish the sheet to the web:
-   - File > Share > Publish to web
-   - Choose "CSV"
-   - Copy the published URL
+2. In Google Sheets choose **File → Share → Publish to web**. Select the recipe tab and **Comma-separated values (.csv)**, then publish.
+3. Copy the published CSV link into the app and choose **Load sheet**. Use the published CSV URL—not the edit URL or ordinary share link. Anyone with the published link can read the published data.
+4. When users add recipes, add a new row under the same headers. Load the sheet again in the app to fetch the latest data.
 
-3. Paste that CSV link into the app input box.
+The sheet needs at least seven named recipes for a full week. The planner understands common heading names such as `title`, `recipe`, `name`, or `menu`; `labels`, `label`, `tags`, or `tag`; and optional `type`, `difficulty`, `time`, and `notes`. Separate multiple labels with commas, semicolons, or `|`. If a label contains a comma, quote the entire CSV cell.
 
-The app will read the CSV and create a weekly menu automatically.
+## How suggestions are balanced
 
-## Important note about Google Sheets
+The planner selects seven unique recipes. It uses a simple randomized, greedy approach that favors labels used less often in the current week, then shows the resulting label counts. Generate again to get a different combination. It is a helpful heuristic rather than a strict nutrition or dietary recommendation.
 
-This project is a simple front-end app. That means it fetches a public CSV directly from the browser. For that to work, the sheet must be public or published.
+## Files
 
-## Project structure
-
-- `index.html` – main page
-- `style.css` – styling
-- `script.js` – logic for reading the sheet and generating the plan
-- `sample-recipes.csv` – example data you can use immediately
-
-## Example CSV file
-
-The included `sample-recipes.csv` file is meant to help you understand the format.
-
-### Example rows
-
-```csv
-title,labels,type,difficulty,time,notes
-Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy
-Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing
-Chicken Stir Fry,"warm, fast, high-protein",Dinner,Medium,25,Quick dinner option
-Pasta Primavera,"warm, family, vegetarian",Dinner,Easy,30,Simple family favorite
-``` 
-
-## Future improvements
-
-This is a solid starter version. Later, you could add:
-
-- a calendar view
-- login / saved weekly plans
-- recipe details and ingredients
-- a smarter matching engine
-- deployment to Netlify or Vercel
-
-## Need help?
-
-If you want, I can continue by helping you:
-
-- connect the app to your real Google Sheet
-- improve the menu logic
-- add a nicer design
-- deploy it online
+- `index.html` — page structure
+- `style.css` — layout and styling
+- `script.js` — CSV loading, parsing, and menu selection
+- `sample-recipes.csv` — example data file
