@@ -16,7 +16,7 @@
 
       <section class="panel source-panel" aria-label="Rezeptliste laden">
         <form id="sheetForm" class="sheet-form">
-          <label for="sheetUrl">Google-Sheets-CSV-Link</label>
+          <label for="sheetUrl">Link zur Datenbank</label>
           <div class="input-row">
             <input id="sheetUrl" type="url" placeholder="Google-Sheets-Link hier einfügen" autocomplete="url" />
             <button class="button button-primary" type="submit" id="loadSheetBtn">Laden</button>
@@ -34,7 +34,7 @@
               <p id="recipeSummary">Deine sieben Vorschläge erscheinen hier.</p>
             </div>
           </div>
-          <button class="button button-dark" type="button" id="generatePlanBtn" disabled>Woche erstellen <span aria-hidden="true">↗</span></button>
+          <button class="button button-dark" type="button" id="generatePlanBtn" disabled>Woche neu generieren <span aria-hidden="true">↗</span></button>
         </div>
         <div id="weeklyPlan" class="weekly-plan" aria-live="polite"></div>
       </section>

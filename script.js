@@ -1,4 +1,4 @@
-const DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+const DAYS = ['Samstag', 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
 const SAMPLE_CSV = `title,labels,type,difficulty,time,notes
 Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy
 Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing
@@ -161,14 +161,19 @@ function renderPlan(plan) {
   plan.forEach((recipe, index) => {
     const card = document.createElement('article');
     card.className = 'day-card';
-    addText(card, 'p', 'day-label', `0${index + 1} / ${DAYS[index]}`);
+    addText(card, 'p', 'day-label', DAYS[index]);
     addText(card, 'h3', 'recipe-title', recipe.title);
-    const details = [recipe.type, recipe.time ? `${recipe.time} Min.` : '', recipe.difficulty].filter(Boolean).join(' · ');
+    const details = [recipe.time ? `${recipe.time} Min.` : '', recipe.difficulty].filter(Boolean).join(' · ');
     if (details) addText(card, 'p', 'recipe-meta', details);
     if (recipe.notes) addText(card, 'p', 'recipe-notes', recipe.notes);
     // Labels are used only for balancing and are intentionally not shown on recipe cards.
     weeklyPlan.append(card);
   });
+
+  const jokerCard = document.createElement('article');
+  jokerCard.className = 'day-card joker-card';
+  addText(jokerCard, 'p', 'day-label', 'Joker');
+  weeklyPlan.append(jokerCard);
 }
 
 function generateWeeklyPlan() {
