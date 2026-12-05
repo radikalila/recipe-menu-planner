@@ -1,4 +1,5 @@
 const DAYS = ['Samstag', 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
+const PLAN_SIZE = 8;
 const SAMPLE_CSV = `title,labels,type,difficulty,time,notes
 Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy
 Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing
@@ -114,11 +115,11 @@ function clearPlan() {
 
 function showRecipes(nextRecipes, sourceMessage) {
   recipes = nextRecipes;
-  generatePlanBtn.disabled = recipes.length < 7;
-  recipeSummary.textContent = `${recipes.length} Rezepte bereit. ${recipes.length < 7 ? 'Für eine ganze Woche brauchst du mindestens 7.' : 'Erstelle eine Woche mit einer abwechslungsreichen Mischung.'}`;
+  generatePlanBtn.disabled = recipes.length < PLAN_SIZE;
+  recipeSummary.textContent = `${recipes.length} Rezepte bereit. ${recipes.length < PLAN_SIZE ? `Für sieben Tage plus Joker brauchst du mindestens ${PLAN_SIZE}.` : 'Erstelle eine Woche mit einer abwechslungsreichen Mischung.'}`;
   clearPlan();
   setStatus(sourceMessage, 'success');
-  if (recipes.length >= 7) generateWeeklyPlan();
+  if (recipes.length >= PLAN_SIZE) generateWeeklyPlan();
 }
 
 function canonicalLabel(label) {
@@ -129,7 +130,7 @@ function makeBalancedWeek(source) {
   const remaining = source.map((recipe, index) => ({ recipe, index }));
   const counts = new Map();
   const selected = [];
-  while (selected.length < 7 && remaining.length) {
+  while (selected.length < PLAN_SIZE && remaining.length) {
     const scored = remaining.map((candidate) => {
       const keys = candidate.recipe.labels.map(canonicalLabel).filter(Boolean);
       const score = keys.length ? keys.reduce((sum, key) => sum + (counts.get(key) || 0), 0) / keys.length : 100;
@@ -156,33 +157,31 @@ function addText(parent, tag, className, text) {
   return element;
 }
 
+function renderRecipeCard(recipe, heading) {
+  const card = document.createElement('article');
+  card.className = 'day-card';
+  addText(card, 'p', 'day-label', heading);
+  addText(card, 'h3', 'recipe-title', recipe.title);
+  const time = recipe.time ? `${recipe.time} Min.` : 'keine Angabe';
+  addText(card, 'p', 'recipe-meta', `Time: ${time}${recipe.difficulty ? ` · ${recipe.difficulty}` : ''}`);
+  if (recipe.notes) addText(card, 'p', 'recipe-notes', recipe.notes);
+  return card;
+}
+
 function renderPlan(plan) {
   weeklyPlan.replaceChildren();
   plan.forEach((recipe, index) => {
-    const card = document.createElement('article');
-    card.className = 'day-card';
-    addText(card, 'p', 'day-label', DAYS[index]);
-    addText(card, 'h3', 'recipe-title', recipe.title);
-    const details = [recipe.time ? `${recipe.time} Min.` : '', recipe.difficulty].filter(Boolean).join(' · ');
-    if (details) addText(card, 'p', 'recipe-meta', details);
-    if (recipe.notes) addText(card, 'p', 'recipe-notes', recipe.notes);
-    // Labels are used only for balancing and are intentionally not shown on recipe cards.
-    weeklyPlan.append(card);
+    weeklyPlan.append(renderRecipeCard(recipe, index < DAYS.length ? DAYS[index] : 'Joker'));
   });
-
-  const jokerCard = document.createElement('article');
-  jokerCard.className = 'day-card joker-card';
-  addText(jokerCard, 'p', 'day-label', 'Joker');
-  weeklyPlan.append(jokerCard);
 }
 
 function generateWeeklyPlan() {
-  if (recipes.length < 7) {
-    setStatus('Lade mindestens sieben Rezepte, um eine ganze Woche zu erstellen.', 'error');
+  if (recipes.length < PLAN_SIZE) {
+    setStatus(`Lade mindestens ${PLAN_SIZE} Rezepte, um sieben Tage plus Joker zu erstellen.`, 'error');
     return;
   }
   renderPlan(makeBalancedWeek(recipes));
-  recipeSummary.textContent = `Sieben verschiedene Rezepte aus ${recipes.length} Rezepten. Erstelle erneut für eine andere Mischung.`;
+  recipeSummary.textContent = 'Dein Vorschlag für die nächste Woche:';
 }
 
 async function loadSheet(event) {
