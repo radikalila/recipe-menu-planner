@@ -82,6 +82,10 @@ function firstValue(record, names) {
   return '';
 }
 
+function splitList(value) {
+  return String(value || '').split(/[;,|]/).map((part) => part.trim()).filter(Boolean);
+}
+
 function parseRecipes(csv) {
   const rows = parseCsv(csv);
   if (rows.length < 2) throw new Error('Das Tabellenblatt enthält keine Rezepte. Füge eine Kopfzeile und mindestens ein Rezept hinzu.');
@@ -91,17 +95,11 @@ function parseRecipes(csv) {
     headers.forEach((header, index) => { record[header] = cells[index] || ''; });
     const title = firstValue(record, ['title', 'recipe', 'name', 'menu', 'menue']);
     if (!title) return null;
-    const rawLabels = firstValue(record, ['labels', 'label', 'tags', 'tag']);
-    const labels = [...new Set(rawLabels.split(/[;,|]/).map((label) => label.trim()).filter(Boolean))];
+    const labels = splitList(firstValue(record, ['labels', 'label', 'tags', 'tag']));
+    const type = firstValue(record, ['type', 'mealtype', 'category']);
     const time = firstValue(record, ['time', 'minutes', 'preptime', 'zeit']);
-    return {
-      title,
-      labels,
-      type: firstValue(record, ['type', 'mealtype', 'category']),
-      difficulty: firstValue(record, ['difficulty', 'effort', 'schwierigkeit']),
-      time,
-      notes: firstValue(record, ['notes', 'note', 'description'])
-    };
+    const difficulty = firstValue(record, ['difficulty', 'effort', 'schwierigkeit']);
+    return { title, labels, type, difficulty, time, notes: firstValue(record, ['notes', 'note', 'description']) };
   }).filter(Boolean);
   if (!recipesFromRows.length) throw new Error('Ich konnte keine Rezeptnamen finden. Verwende eine Spalte mit dem Namen title, name, recipe oder menu.');
   return recipesFromRows;
@@ -129,14 +127,17 @@ function canonical(value) {
   return String(value || '').trim().toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
+function recipeHasType(recipe, wanted) {
+  return splitList(recipe.type).some((type) => canonical(type) === wanted);
+}
+
 function recipeHasCategory(recipe, wanted) {
-  return canonical(recipe.type) === wanted || recipe.labels.some((label) => canonical(label) === wanted);
+  return recipeHasType(recipe, wanted) || recipe.labels.some((label) => canonical(label) === wanted);
 }
 
 function categoryForBalance(recipe) {
-  if (recipe.type) return canonical(recipe.type);
-  const category = recipe.labels.find((label) => ['kalt', 'cold', 'warm', 'winter'].includes(canonical(label)));
-  return category ? canonical(category) : 'ohne Kategorie';
+  const seasonalType = ['kalt', 'cold', 'warm', 'winter'].find((type) => recipeHasCategory(recipe, type));
+  return seasonalType || canonical(recipe.type) || 'ohne Kategorie';
 }
 
 function shuffle(items) {
@@ -164,10 +165,10 @@ function makeBalancedWeek(source, season) {
       : `Für den Winter brauchst du mindestens ${MIN_WINTER_WARM} Rezepte vom Typ „warm“ oder „winter“; gefunden: ${required.length}.` };
   }
 
-  if (season) {
-    selected.push(...shuffle(required).slice(0, minimum));
-  }
-  const rest = remaining.filter((recipe) => !selected.includes(recipe));
+  if (season) selected.push(...shuffle(required).slice(0, minimum));
+  const selectedCold = new Set(selected.filter((recipe) => recipeHasCategory(recipe, 'kalt') || recipeHasCategory(recipe, 'cold')));
+  // Summer plans only use cold and warm types; exclude winter and unrelated explicit types.
+  const rest = remaining.filter((recipe) => !selected.includes(recipe) && (season !== 'summer' || recipeHasCategory(recipe, 'kalt') || recipeHasCategory(recipe, 'cold') || recipeHasCategory(recipe, 'warm')));
   const categoryCounts = new Map();
   selected.forEach((recipe) => {
     const category = categoryForBalance(recipe);
@@ -184,7 +185,9 @@ function makeBalancedWeek(source, season) {
     categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
   }
 
-  if (selected.length < PLAN_SIZE) return { error: `Für sieben Tage plus Joker brauchst du mindestens ${PLAN_SIZE} Rezepte.` };
+  if (selected.length < PLAN_SIZE) return { error: season === 'summer'
+    ? `Für den Sommerplan mit nur kalten und warmen Gerichten brauchst du insgesamt ${PLAN_SIZE} passende Rezepte.`
+    : `Für sieben Tage plus Joker brauchst du mindestens ${PLAN_SIZE} Rezepte.` };
   return { selected };
 }
 
@@ -201,7 +204,14 @@ function renderRecipeCard(recipe, heading) {
   card.className = `day-card${heading === 'Joker' ? ' joker-card' : ''}`;
   addText(card, 'p', 'day-label', heading);
   addText(card, 'h3', 'recipe-title', recipe.title);
-  addText(card, 'p', 'recipe-meta', `Time: ${recipe.time || 'keine Angabe'}${recipe.difficulty ? ` · ${recipe.difficulty}` : ''}`);
+
+  const tags = document.createElement('div');
+  tags.className = 'tag-list';
+  [...recipe.labels, ...splitList(recipe.type)].forEach((tag) => addText(tags, 'span', 'tag', tag));
+  if (tags.childElementCount) card.append(tags);
+
+  if (recipe.difficulty) addText(card, 'p', 'recipe-detail', `Aufwand: ${recipe.difficulty}`);
+  if (recipe.time) addText(card, 'p', 'recipe-detail', `Dauer: ${recipe.time}`);
   if (recipe.notes) addText(card, 'p', 'recipe-notes', recipe.notes);
   return card;
 }
