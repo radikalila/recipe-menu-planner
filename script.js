@@ -1,5 +1,7 @@
 const DAYS = ['Samstag', 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
 const PLAN_SIZE = 8;
+const MIN_SUMMER_COLD = 3;
+const MIN_WINTER_WARM = 6;
 const SAMPLE_CSV = `title,labels,type,difficulty,time,notes
 Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy
 Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing
@@ -24,6 +26,8 @@ const recipeSummary = document.getElementById('recipeSummary');
 const weeklyPlan = document.getElementById('weeklyPlan');
 const loadSheetBtn = document.getElementById('loadSheetBtn');
 const generatePlanBtn = document.getElementById('generatePlanBtn');
+const summerChoice = document.getElementById('summerChoice');
+const winterChoice = document.getElementById('winterChoice');
 let recipes = [];
 
 function normalizeHeader(value) {
@@ -89,8 +93,7 @@ function parseRecipes(csv) {
     if (!title) return null;
     const rawLabels = firstValue(record, ['labels', 'label', 'tags', 'tag']);
     const labels = [...new Set(rawLabels.split(/[;,|]/).map((label) => label.trim()).filter(Boolean))];
-    const timeRaw = firstValue(record, ['time', 'minutes', 'preptime', 'zeit']);
-    const time = timeRaw || '';
+    const time = firstValue(record, ['time', 'minutes', 'preptime', 'zeit']);
     return {
       title,
       labels,
@@ -116,37 +119,73 @@ function clearPlan() {
 function showRecipes(nextRecipes, sourceMessage) {
   recipes = nextRecipes;
   generatePlanBtn.disabled = recipes.length < PLAN_SIZE;
-  recipeSummary.textContent = `${recipes.length} Rezepte bereit. ${recipes.length < PLAN_SIZE ? `Für sieben Tage plus Joker brauchst du mindestens ${PLAN_SIZE}.` : 'Erstelle eine Woche mit einer abwechslungsreichen Mischung.'}`;
+  recipeSummary.textContent = `${recipes.length} Rezepte bereit. ${recipes.length < PLAN_SIZE ? `Für sieben Tage plus Joker brauchst du mindestens ${PLAN_SIZE}.` : 'Wähle optional eine Jahreszeit und generiere deinen Plan.'}`;
   clearPlan();
   setStatus(sourceMessage, 'success');
   if (recipes.length >= PLAN_SIZE) generateWeeklyPlan();
 }
 
-function canonicalLabel(label) {
-  return label.toLocaleLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function canonical(value) {
+  return String(value || '').trim().toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-function makeBalancedWeek(source) {
-  const remaining = source.map((recipe, index) => ({ recipe, index }));
-  const counts = new Map();
-  const selected = [];
-  while (selected.length < PLAN_SIZE && remaining.length) {
-    const scored = remaining.map((candidate) => {
-      const keys = candidate.recipe.labels.map(canonicalLabel).filter(Boolean);
-      const score = keys.length ? keys.reduce((sum, key) => sum + (counts.get(key) || 0), 0) / keys.length : 100;
-      return { ...candidate, score };
-    });
-    const bestScore = Math.min(...scored.map((item) => item.score));
-    const best = scored.filter((item) => Math.abs(item.score - bestScore) < 0.000001);
-    const chosen = best[Math.floor(Math.random() * best.length)];
-    selected.push(chosen.recipe);
-    chosen.recipe.labels.forEach((label) => {
-      const key = canonicalLabel(label);
-      if (key) counts.set(key, (counts.get(key) || 0) + 1);
-    });
-    remaining.splice(remaining.findIndex((item) => item.index === chosen.index), 1);
+function recipeHasCategory(recipe, wanted) {
+  return canonical(recipe.type) === wanted || recipe.labels.some((label) => canonical(label) === wanted);
+}
+
+function categoryForBalance(recipe) {
+  if (recipe.type) return canonical(recipe.type);
+  const category = recipe.labels.find((label) => ['kalt', 'cold', 'warm', 'winter'].includes(canonical(label)));
+  return category ? canonical(category) : 'ohne Kategorie';
+}
+
+function shuffle(items) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
   }
-  return selected;
+  return result;
+}
+
+function makeBalancedWeek(source, season) {
+  const remaining = shuffle(source);
+  const selected = [];
+  const minimum = season === 'summer' ? MIN_SUMMER_COLD : season === 'winter' ? MIN_WINTER_WARM : 0;
+  const required = season === 'summer'
+    ? remaining.filter((recipe) => recipeHasCategory(recipe, 'kalt') || recipeHasCategory(recipe, 'cold'))
+    : season === 'winter'
+      ? remaining.filter((recipe) => recipeHasCategory(recipe, 'warm') || recipeHasCategory(recipe, 'winter'))
+      : [];
+
+  if (season && required.length < minimum) {
+    return { error: season === 'summer'
+      ? `Für den Sommer brauchst du mindestens ${MIN_SUMMER_COLD} Rezepte mit dem Typ „kalt“; gefunden: ${required.length}.`
+      : `Für den Winter brauchst du mindestens ${MIN_WINTER_WARM} Rezepte vom Typ „warm“ oder „winter“; gefunden: ${required.length}.` };
+  }
+
+  if (season) {
+    selected.push(...shuffle(required).slice(0, minimum));
+  }
+  const rest = remaining.filter((recipe) => !selected.includes(recipe));
+  const categoryCounts = new Map();
+  selected.forEach((recipe) => {
+    const category = categoryForBalance(recipe);
+    categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
+  });
+
+  while (selected.length < PLAN_SIZE && rest.length) {
+    const scored = rest.map((recipe) => ({ recipe, score: categoryCounts.get(categoryForBalance(recipe)) || 0, tie: Math.random() }));
+    scored.sort((a, b) => a.score - b.score || a.tie - b.tie);
+    const chosen = scored[0].recipe;
+    selected.push(chosen);
+    rest.splice(rest.indexOf(chosen), 1);
+    const category = categoryForBalance(chosen);
+    categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
+  }
+
+  if (selected.length < PLAN_SIZE) return { error: `Für sieben Tage plus Joker brauchst du mindestens ${PLAN_SIZE} Rezepte.` };
+  return { selected };
 }
 
 function addText(parent, tag, className, text) {
@@ -162,8 +201,7 @@ function renderRecipeCard(recipe, heading) {
   card.className = `day-card${heading === 'Joker' ? ' joker-card' : ''}`;
   addText(card, 'p', 'day-label', heading);
   addText(card, 'h3', 'recipe-title', recipe.title);
-  const time = recipe.time ? `${recipe.time} Min.` : 'keine Angabe';
-  addText(card, 'p', 'recipe-meta', `Time: ${time}${recipe.difficulty ? ` · ${recipe.difficulty}` : ''}`);
+  addText(card, 'p', 'recipe-meta', `Time: ${recipe.time || 'keine Angabe'}${recipe.difficulty ? ` · ${recipe.difficulty}` : ''}`);
   if (recipe.notes) addText(card, 'p', 'recipe-notes', recipe.notes);
   return card;
 }
@@ -176,13 +214,24 @@ function renderPlan(plan) {
 }
 
 function generateWeeklyPlan() {
-  if (recipes.length < PLAN_SIZE) {
-    setStatus(`Lade mindestens ${PLAN_SIZE} Rezepte, um sieben Tage plus Joker zu erstellen.`, 'error');
+  const season = summerChoice.checked ? 'summer' : winterChoice.checked ? 'winter' : '';
+  const result = makeBalancedWeek(recipes, season);
+  if (result.error) {
+    weeklyPlan.replaceChildren();
+    recipeSummary.textContent = result.error;
+    setStatus(result.error, 'error');
     return;
   }
-  renderPlan(makeBalancedWeek(recipes));
+  renderPlan(result.selected);
   recipeSummary.textContent = 'Dein Vorschlag für die nächste Woche:';
 }
+
+summerChoice.addEventListener('change', () => {
+  if (summerChoice.checked) winterChoice.checked = false;
+});
+winterChoice.addEventListener('change', () => {
+  if (winterChoice.checked) summerChoice.checked = false;
+});
 
 async function loadSheet(event) {
   event?.preventDefault();

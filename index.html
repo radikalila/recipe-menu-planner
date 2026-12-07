@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f6f5f0" />
     <title>Was kochen?</title>
-    <link rel="stylesheet" href="style.css?v=20261205-4" />
+    <link rel="stylesheet" href="style.css?v=20261205-5" />
   </head>
   <body>
     <main class="page-shell">
@@ -36,9 +36,14 @@
           </div>
           <button class="button button-dark" type="button" id="generatePlanBtn" disabled>Woche neu generieren <span aria-hidden="true">↗</span></button>
         </div>
+        <fieldset class="season-choice">
+          <legend>Jahreszeit</legend>
+          <label class="season-option"><input type="checkbox" id="summerChoice" /> Sommer</label>
+          <label class="season-option"><input type="checkbox" id="winterChoice" /> Winter</label>
+        </fieldset>
         <div id="weeklyPlan" class="weekly-plan" aria-live="polite"></div>
       </section>
     </main>
-    <script src="script.js?v=20261205-4" defer></script>
+    <script src="script.js?v=20261205-5" defer></script>
   </body>
 </html>
