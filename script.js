@@ -31,6 +31,7 @@ const winterChoice = document.getElementById('winterChoice');
 const ingredientsChoice = document.getElementById('ingredientsChoice');
 const recipeLinkChoice = document.getElementById('recipeLinkChoice');
 let recipes = [];
+let currentPlan = [];
 
 function normalizeHeader(value) {
   return String(value || '').trim().toLowerCase().normalize('NFD')
@@ -113,6 +114,7 @@ function setStatus(message, kind = '') {
 }
 function showRecipes(nextRecipes, sourceMessage) {
   recipes = nextRecipes;
+  currentPlan = [];
   generatePlanBtn.disabled = recipes.length < PLAN_SIZE;
   recipeSummary.textContent = `${recipes.length} Rezepte bereit. ${recipes.length < PLAN_SIZE ? `Für sieben Tage plus Joker brauchst du mindestens ${PLAN_SIZE}.` : 'Wähle optional eine Jahreszeit und generiere deinen Plan.'}`;
   weeklyPlan.replaceChildren();
@@ -223,14 +225,24 @@ function renderPlan(plan) {
 function generateWeeklyPlan() {
   const season = summerChoice.checked ? 'summer' : winterChoice.checked ? 'winter' : '';
   const result = buildWeek(season);
-  if (result.error) { weeklyPlan.replaceChildren(); recipeSummary.textContent = result.error; setStatus(result.error, 'error'); return; }
-  renderPlan(result.selected);
+  if (result.error) {
+    currentPlan = [];
+    weeklyPlan.replaceChildren();
+    recipeSummary.textContent = result.error;
+    setStatus(result.error, 'error');
+    return;
+  }
+  currentPlan = result.selected;
+  renderPlan(currentPlan);
   recipeSummary.textContent = 'Dein Vorschlag für die nächste Woche:';
+}
+function updatePlanDisplay() {
+  if (currentPlan.length) renderPlan(currentPlan);
 }
 summerChoice.addEventListener('change', () => { if (summerChoice.checked) winterChoice.checked = false; });
 winterChoice.addEventListener('change', () => { if (winterChoice.checked) summerChoice.checked = false; });
-ingredientsChoice.addEventListener('change', generateWeeklyPlan);
-recipeLinkChoice.addEventListener('change', generateWeeklyPlan);
+ingredientsChoice.addEventListener('change', updatePlanDisplay);
+recipeLinkChoice.addEventListener('change', updatePlanDisplay);
 async function loadSheet(event) {
   event?.preventDefault();
   const url = sheetUrlInput.value.trim();
