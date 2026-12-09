@@ -2,22 +2,22 @@ const DAYS = ['Samstag', 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnersta
 const PLAN_SIZE = 8;
 const MIN_SUMMER_COLD = 3;
 const MIN_WINTER_WARM = 6;
-const SAMPLE_CSV = `title,labels,type,difficulty,time,notes,ingredients
-Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy,
-Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing,
-Chicken Stir Fry,"warm, fast, high-protein",Dinner,Medium,25,Quick dinner option,
-Pasta Primavera,"warm, family, vegetarian",Dinner,Easy,30,Simple family favorite,
-Salad Bowl,"cold, light, cheap",Lunch,Easy,15,Fresh and cheap,
-Oatmeal with Fruit,"warm, breakfast, cheap",Breakfast,Easy,10,Very simple,
-Baked Salmon,"warm, high-protein, dinner",Dinner,Medium,35,Healthy and filling,
-Rice and Beans,"warm, cheap, family",Dinner,Easy,25,Budget-friendly classic,
-Smoothie Bowl,"cold, fast, breakfast",Breakfast,Easy,12,Great for busy mornings,
-Veggie Wrap,"cold, lunch, vegetarian",Lunch,Easy,15,Portable and quick,
-Soup and Toast,"warm, cheap, comfort",Lunch,Easy,18,Easy lunch idea,
-Greek Yogurt Parfait,"cold, fast, breakfast",Breakfast,Easy,8,Simple and fresh,
-Coconut Curry,"warm, vegetarian, family",Dinner,Medium,30,Comfort meal,
-Tuna Salad,"cold, high-protein, lunch",Lunch,Easy,15,Protein-packed,
-Pancakes,"warm, breakfast, family",Breakfast,Medium,25,Weekend favorite`;
+const SAMPLE_CSV = `title,labels,type,difficulty,time,notes,ingredients,link
+Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy,,
+Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing,,
+Chicken Stir Fry,"warm, fast, high-protein",Dinner,Medium,25,Quick dinner option,,
+Pasta Primavera,"warm, family, vegetarian",Dinner,Easy,30,Simple family favorite,,
+Salad Bowl,"cold, light, cheap",Lunch,Easy,15,Fresh and cheap,,
+Oatmeal with Fruit,"warm, breakfast, cheap",Breakfast,Easy,10,Very simple,,
+Baked Salmon,"warm, high-protein, dinner",Dinner,Medium,35,Healthy and filling,,
+Rice and Beans,"warm, cheap, family",Dinner,Easy,25,Budget-friendly classic,,
+Smoothie Bowl,"cold, fast, breakfast",Breakfast,Easy,12,Great for busy mornings,,
+Veggie Wrap,"cold, lunch, vegetarian",Lunch,Easy,15,Portable and quick,,
+Soup and Toast,"warm, cheap, comfort",Lunch,Easy,18,Easy lunch idea,,
+Greek Yogurt Parfait,"cold, fast, breakfast",Breakfast,Easy,8,Simple and fresh,,
+Coconut Curry,"warm, vegetarian, family",Dinner,Medium,30,Comfort meal,,
+Tuna Salad,"cold, high-protein, lunch",Lunch,Easy,15,Protein-packed,,
+Pancakes,"warm, breakfast, family",Breakfast,Medium,25,Weekend favorite,,`;
 
 const sheetForm = document.getElementById('sheetForm');
 const sheetUrlInput = document.getElementById('sheetUrl');
@@ -29,6 +29,7 @@ const generatePlanBtn = document.getElementById('generatePlanBtn');
 const summerChoice = document.getElementById('summerChoice');
 const winterChoice = document.getElementById('winterChoice');
 const ingredientsChoice = document.getElementById('ingredientsChoice');
+const recipeLinkChoice = document.getElementById('recipeLinkChoice');
 let recipes = [];
 
 function normalizeHeader(value) {
@@ -99,7 +100,8 @@ function parseRecipes(csv) {
       difficulty: firstValue(record, ['difficulty', 'effort', 'schwierigkeit']),
       time: firstValue(record, ['time', 'minutes', 'preptime', 'zeit']),
       notes: firstValue(record, ['notes', 'note', 'description']),
-      ingredients: firstValue(record, ['ingredients', 'ingredient', 'zutaten', 'zutat'])
+      ingredients: firstValue(record, ['ingredients', 'ingredient', 'zutaten', 'zutat']),
+      link: firstValue(record, ['link', 'recipeurl', 'url', 'rezeptlink'])
     };
   }).filter(Boolean);
   if (!parsed.length) throw new Error('Ich konnte keine Rezeptnamen finden. Verwende eine Spalte mit dem Namen title, name, recipe oder menu.');
@@ -182,6 +184,14 @@ function tagClass(tag) {
   if (key === 'exotisch') return 'tag tag-exotisch';
   return 'tag';
 }
+function safeRecipeUrl(value) {
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
+}
 function renderRecipeCard(recipe, heading) {
   const card = document.createElement('article');
   card.className = `day-card${heading === 'Joker' ? ' joker-card' : ''}`;
@@ -194,6 +204,15 @@ function renderRecipeCard(recipe, heading) {
   if (recipe.difficulty) addText(card, 'p', 'recipe-detail', `Aufwand: ${recipe.difficulty}`);
   if (recipe.time) addText(card, 'p', 'recipe-detail', `Dauer: ${recipe.time}`);
   if (ingredientsChoice.checked && recipe.ingredients) addText(card, 'p', 'recipe-ingredients', `Zutaten: ${recipe.ingredients}`);
+  if (recipeLinkChoice.checked) {
+    const href = safeRecipeUrl(recipe.link);
+    if (href) {
+      const link = addText(card, 'a', 'recipe-link', 'Rezept öffnen ↗');
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+  }
   if (recipe.notes) addText(card, 'p', 'recipe-notes', recipe.notes);
   return card;
 }
@@ -211,6 +230,7 @@ function generateWeeklyPlan() {
 summerChoice.addEventListener('change', () => { if (summerChoice.checked) winterChoice.checked = false; });
 winterChoice.addEventListener('change', () => { if (winterChoice.checked) summerChoice.checked = false; });
 ingredientsChoice.addEventListener('change', generateWeeklyPlan);
+recipeLinkChoice.addEventListener('change', generateWeeklyPlan);
 async function loadSheet(event) {
   event?.preventDefault();
   const url = sheetUrlInput.value.trim();

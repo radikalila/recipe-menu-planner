@@ -57,6 +57,9 @@ input[type='url']:focus { border-color: var(--green); box-shadow: 0 0 0 3px #355
 .recipe-detail, .recipe-notes, .recipe-ingredients { margin: 0 0 6px; color: var(--muted); font-size: .79rem; line-height: 1.5; }
 .recipe-ingredients { padding-top: 4px; border-top: 1px solid var(--line); }
 .joker-card .recipe-ingredients { border-top-color: #ffffff26; }
+.recipe-link { display: inline-block; margin: 2px 0 8px; color: var(--green); font-size: .82rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.recipe-link:hover { color: var(--green-dark); }
+.joker-card .recipe-link { color: #fffefa; }
 @media (max-width: 650px) {
   .page-shell { width: min(100% - 28px, 1040px); padding-top: 42px; }
   .panel { padding: 22px 18px; }
