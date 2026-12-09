@@ -2,21 +2,21 @@ const DAYS = ['Samstag', 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnersta
 const PLAN_SIZE = 8;
 const MIN_SUMMER_COLD = 3;
 const MIN_WINTER_WARM = 6;
-const SAMPLE_CSV = `title,labels,type,difficulty,time,notes
-Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy
-Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing
-Chicken Stir Fry,"warm, fast, high-protein",Dinner,Medium,25,Quick dinner option
-Pasta Primavera,"warm, family, vegetarian",Dinner,Easy,30,Simple family favorite
-Salad Bowl,"cold, light, cheap",Lunch,Easy,15,Fresh and cheap
-Oatmeal with Fruit,"warm, breakfast, cheap",Breakfast,Easy,10,Very simple
-Baked Salmon,"warm, high-protein, dinner",Dinner,Medium,35,Healthy and filling
-Rice and Beans,"warm, cheap, family",Dinner,Easy,25,Budget-friendly classic
-Smoothie Bowl,"cold, fast, breakfast",Breakfast,Easy,12,Great for busy mornings
-Veggie Wrap,"cold, lunch, vegetarian",Lunch,Easy,15,Portable and quick
-Soup and Toast,"warm, cheap, comfort",Lunch,Easy,18,Easy lunch idea
-Greek Yogurt Parfait,"cold, fast, breakfast",Breakfast,Easy,8,Simple and fresh
-Coconut Curry,"warm, vegetarian, family",Dinner,Medium,30,Comfort meal
-Tuna Salad,"cold, high-protein, lunch",Lunch,Easy,15,Protein-packed
+const SAMPLE_CSV = `title,labels,type,difficulty,time,notes,ingredients
+Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy,
+Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing,
+Chicken Stir Fry,"warm, fast, high-protein",Dinner,Medium,25,Quick dinner option,
+Pasta Primavera,"warm, family, vegetarian",Dinner,Easy,30,Simple family favorite,
+Salad Bowl,"cold, light, cheap",Lunch,Easy,15,Fresh and cheap,
+Oatmeal with Fruit,"warm, breakfast, cheap",Breakfast,Easy,10,Very simple,
+Baked Salmon,"warm, high-protein, dinner",Dinner,Medium,35,Healthy and filling,
+Rice and Beans,"warm, cheap, family",Dinner,Easy,25,Budget-friendly classic,
+Smoothie Bowl,"cold, fast, breakfast",Breakfast,Easy,12,Great for busy mornings,
+Veggie Wrap,"cold, lunch, vegetarian",Lunch,Easy,15,Portable and quick,
+Soup and Toast,"warm, cheap, comfort",Lunch,Easy,18,Easy lunch idea,
+Greek Yogurt Parfait,"cold, fast, breakfast",Breakfast,Easy,8,Simple and fresh,
+Coconut Curry,"warm, vegetarian, family",Dinner,Medium,30,Comfort meal,
+Tuna Salad,"cold, high-protein, lunch",Lunch,Easy,15,Protein-packed,
 Pancakes,"warm, breakfast, family",Breakfast,Medium,25,Weekend favorite`;
 
 const sheetForm = document.getElementById('sheetForm');
@@ -28,6 +28,7 @@ const loadSheetBtn = document.getElementById('loadSheetBtn');
 const generatePlanBtn = document.getElementById('generatePlanBtn');
 const summerChoice = document.getElementById('summerChoice');
 const winterChoice = document.getElementById('winterChoice');
+const ingredientsChoice = document.getElementById('ingredientsChoice');
 let recipes = [];
 
 function normalizeHeader(value) {
@@ -97,7 +98,8 @@ function parseRecipes(csv) {
       type: firstValue(record, ['type', 'mealtype', 'category']),
       difficulty: firstValue(record, ['difficulty', 'effort', 'schwierigkeit']),
       time: firstValue(record, ['time', 'minutes', 'preptime', 'zeit']),
-      notes: firstValue(record, ['notes', 'note', 'description'])
+      notes: firstValue(record, ['notes', 'note', 'description']),
+      ingredients: firstValue(record, ['ingredients', 'ingredient', 'zutaten', 'zutat'])
     };
   }).filter(Boolean);
   if (!parsed.length) throw new Error('Ich konnte keine Rezeptnamen finden. Verwende eine Spalte mit dem Namen title, name, recipe oder menu.');
@@ -115,38 +117,19 @@ function showRecipes(nextRecipes, sourceMessage) {
   setStatus(sourceMessage, 'success');
   if (recipes.length >= PLAN_SIZE) generateWeeklyPlan();
 }
-function recipeTokens(recipe) {
-  return [...recipe.labels, ...splitList(recipe.type)].map(canonical);
-}
-function hasToken(recipe, token) {
-  return recipeTokens(recipe).includes(token);
-}
+function recipeTokens(recipe) { return [...recipe.labels, ...splitList(recipe.type)].map(canonical); }
+function hasToken(recipe, token) { return recipeTokens(recipe).includes(token); }
 function isCold(recipe) { return hasToken(recipe, 'kalt') || hasToken(recipe, 'cold'); }
 function isWarm(recipe) { return hasToken(recipe, 'warm'); }
 function isWinter(recipe) { return hasToken(recipe, 'winter'); }
-function isSeasonAllowed(recipe, season) {
-  if (season === 'summer') return !isWinter(recipe) && (isCold(recipe) || isWarm(recipe));
-  return true;
-}
-function qualifiesSeason(recipe, season) {
-  return season === 'summer' ? isCold(recipe) : season === 'winter' ? (isWarm(recipe) || isWinter(recipe)) : false;
-}
-function timeMatches(recipe, expected) {
-  return canonical(recipe.time) === expected || recipe.labels.some((label) => canonical(label) === expected);
-}
-function difficultyMatchesJoker(recipe) {
-  const difficulty = canonical(recipe.difficulty);
-  return ['tief', 'null'].includes(difficulty) || recipe.labels.some((label) => ['tief', 'null'].includes(canonical(label)));
-}
-function categoryForBalance(recipe) {
-  return recipeTokens(recipe).find((token) => ['kalt', 'cold', 'warm', 'winter'].includes(token)) || canonical(recipe.type) || 'ohne Kategorie';
-}
+function isSeasonAllowed(recipe, season) { if (season === 'summer') return !isWinter(recipe) && (isCold(recipe) || isWarm(recipe)); return true; }
+function qualifiesSeason(recipe, season) { return season === 'summer' ? isCold(recipe) : season === 'winter' ? (isWarm(recipe) || isWinter(recipe)) : false; }
+function timeMatches(recipe, expected) { return canonical(recipe.time) === expected || recipe.labels.some((label) => canonical(label) === expected); }
+function difficultyMatchesJoker(recipe) { const difficulty = canonical(recipe.difficulty); return ['tief', 'null'].includes(difficulty) || recipe.labels.some((label) => ['tief', 'null'].includes(canonical(label))); }
+function categoryForBalance(recipe) { return recipeTokens(recipe).find((token) => ['kalt', 'cold', 'warm', 'winter'].includes(token)) || canonical(recipe.type) || 'ohne Kategorie'; }
 function shuffle(items) {
   const result = [...items];
-  for (let i = result.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
+  for (let i = result.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; }
   return result;
 }
 function getCandidatesForSlot(index, season) {
@@ -158,12 +141,7 @@ function getCandidatesForSlot(index, season) {
 function buildWeek(season) {
   const minimum = season === 'summer' ? MIN_SUMMER_COLD : season === 'winter' ? MIN_WINTER_WARM : 0;
   const seasonalPool = recipes.filter((recipe) => isSeasonAllowed(recipe, season) && qualifiesSeason(recipe, season));
-  if (season && seasonalPool.length < minimum) {
-    return { error: season === 'summer'
-      ? `Für den Sommer brauchst du mindestens ${MIN_SUMMER_COLD} kalte Gerichte; gefunden: ${seasonalPool.length}.`
-      : `Für den Winter brauchst du mindestens ${MIN_WINTER_WARM} warme oder Wintergerichte; gefunden: ${seasonalPool.length}.` };
-  }
-
+  if (season && seasonalPool.length < minimum) return { error: season === 'summer' ? `Für den Sommer brauchst du mindestens ${MIN_SUMMER_COLD} kalte Gerichte; gefunden: ${seasonalPool.length}.` : `Für den Winter brauchst du mindestens ${MIN_WINTER_WARM} warme oder Wintergerichte; gefunden: ${seasonalPool.length}.` };
   const selected = [];
   const counts = new Map();
   let nodes = 0;
@@ -186,9 +164,7 @@ function buildWeek(season) {
     }
     return false;
   }
-  if (!search(0, 0)) {
-    return { error: 'Es gibt keine passende Auswahl für alle Vorgaben. Prüfe, ob genug Rezepte mit Dauer „lang“ und „kurz“ sowie Aufwand „tief“ oder „null“ vorhanden sind.' };
-  }
+  if (!search(0, 0)) return { error: 'Es gibt keine passende Auswahl für alle Vorgaben. Prüfe, ob genug Rezepte mit Dauer „lang“ und „kurz“ sowie Aufwand „tief“ oder „null“ vorhanden sind.' };
   return { selected: [...selected] };
 }
 function addText(parent, tag, className, text) {
@@ -217,6 +193,7 @@ function renderRecipeCard(recipe, heading) {
   if (tags.childElementCount) card.append(tags);
   if (recipe.difficulty) addText(card, 'p', 'recipe-detail', `Aufwand: ${recipe.difficulty}`);
   if (recipe.time) addText(card, 'p', 'recipe-detail', `Dauer: ${recipe.time}`);
+  if (ingredientsChoice.checked && recipe.ingredients) addText(card, 'p', 'recipe-ingredients', `Zutaten: ${recipe.ingredients}`);
   if (recipe.notes) addText(card, 'p', 'recipe-notes', recipe.notes);
   return card;
 }
@@ -227,17 +204,13 @@ function renderPlan(plan) {
 function generateWeeklyPlan() {
   const season = summerChoice.checked ? 'summer' : winterChoice.checked ? 'winter' : '';
   const result = buildWeek(season);
-  if (result.error) {
-    weeklyPlan.replaceChildren();
-    recipeSummary.textContent = result.error;
-    setStatus(result.error, 'error');
-    return;
-  }
+  if (result.error) { weeklyPlan.replaceChildren(); recipeSummary.textContent = result.error; setStatus(result.error, 'error'); return; }
   renderPlan(result.selected);
   recipeSummary.textContent = 'Dein Vorschlag für die nächste Woche:';
 }
 summerChoice.addEventListener('change', () => { if (summerChoice.checked) winterChoice.checked = false; });
 winterChoice.addEventListener('change', () => { if (winterChoice.checked) summerChoice.checked = false; });
+ingredientsChoice.addEventListener('change', generateWeeklyPlan);
 async function loadSheet(event) {
   event?.preventDefault();
   const url = sheetUrlInput.value.trim();
@@ -256,9 +229,7 @@ async function loadSheet(event) {
     try { localStorage.setItem('recipePlannerSheetUrl', parsedUrl.href); } catch { /* Storage is optional. */ }
     showRecipes(loaded, `${loaded.length} Rezepte aus deinem Google Sheet geladen.`);
   } catch (error) {
-    setStatus(error instanceof TypeError
-      ? 'Der CSV-Link ist nicht erreichbar. Prüfe, ob das Sheet öffentlich als CSV veröffentlicht ist und verwende den veröffentlichten Link, nicht den Bearbeitungslink.'
-      : (error.message || 'Das Sheet konnte nicht geladen werden. Prüfe den veröffentlichten CSV-Link.'), 'error');
+    setStatus(error instanceof TypeError ? 'Der CSV-Link ist nicht erreichbar. Prüfe, ob das Sheet öffentlich als CSV veröffentlicht ist und verwende den veröffentlichten Link, nicht den Bearbeitungslink.' : (error.message || 'Das Sheet konnte nicht geladen werden. Prüfe den veröffentlichten CSV-Link.'), 'error');
   } finally { loadSheetBtn.disabled = false; }
 }
 sheetForm.addEventListener('submit', loadSheet);
