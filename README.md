@@ -17,16 +17,16 @@ Then visit <http://localhost:8000>.
 1. Keep a header row and one recipe per row. The recipe tab should include a recipe-name column and a labels column, for example:
 
    ```csv
-   title,labels,type,difficulty,time,notes
-   Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy
-   Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing
+   title,labels,type,difficulty,time,notes,ingredients
+   Tomato Soup,"warm, vegetarian, comfort",Lunch,Easy,20,Cozy and easy,"tomatoes, stock, cream"
+   Fruit Salad,"cold, fast, light",Breakfast,Easy,10,Refreshing,"apple, grapes, berries"
    ```
 
 2. In Google Sheets choose **File → Share → Publish to web**. Select the recipe tab and **Comma-separated values (.csv)**, then publish.
 3. Copy the published CSV link into the app and choose **Load sheet**. Use the published CSV URL—not the edit URL or ordinary share link. Anyone with the published link can read the published data.
 4. When users add recipes, add a new row under the same headers. Load the sheet again in the app to fetch the latest data.
 
-The sheet needs at least seven named recipes for a full week. The planner understands common heading names such as `title`, `recipe`, `name`, or `menu`; `labels`, `label`, `tags`, or `tag`; and optional `type`, `difficulty`, `time`, and `notes`. Separate multiple labels with commas, semicolons, or `|`. If a label contains a comma, quote the entire CSV cell.
+The sheet needs at least seven named recipes for a full week. The planner understands common heading names such as `title`, `recipe`, `name`, or `menu`; `labels`, `label`, `tags`, or `tag`; and optional `type`, `difficulty`, `time`, `notes`, and `ingredients`. The ingredient column can also use the heading `ingredient`, `zutaten`, or `zutat`. Enable **Zutaten anzeigen** to show this text in each recipe card; leave it unchecked to keep the original card layout.
 
 ## How suggestions are balanced
 
